@@ -26,7 +26,7 @@ const ALLOWED_HOSTS: &[&str] = &[
     "challenges.cloudflare.com",
 ];
 
-const USER_AGENT: &str = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15";
+const USER_AGENT: &str = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.4 Safari/605.1.15";
 
 #[derive(Debug)]
 enum UserEvent {
@@ -39,6 +39,7 @@ enum UserEvent {
     ZoomReset,
     Fullscreen,
     Quit,
+    ReloadCss,
 }
 
 /// Injected into every page: maps keyboard shortcuts to IPC messages.
@@ -107,12 +108,55 @@ fn data_dir() -> PathBuf {
     dir
 }
 
+const DEFAULT_CSS: &str = "/* Custom CSS for Claude Desktop. Saved changes apply live.\n\
+   Inspect the page to find variables/classes (right-click > Inspect), e.g.:\n\
+\n\
+   :root, .dark, [data-theme] {\n\
+     --bg-000: #1e1e2e;\n\
+   }\n\
+*/\n";
+
+fn css_path() -> PathBuf {
+    let dir = dirs::config_dir()
+        .unwrap_or_else(|| PathBuf::from("."))
+        .join("claude-desktop");
+    let _ = std::fs::create_dir_all(&dir);
+    dir.join("custom.css")
+}
+
+fn read_css() -> String {
+    let path = css_path();
+    if !path.exists() {
+        let _ = std::fs::write(&path, DEFAULT_CSS);
+    }
+    std::fs::read_to_string(&path).unwrap_or_default()
+}
+
+/// JS that (re)installs the user stylesheet.
+fn css_script(css: &str) -> String {
+    let escaped = css
+        .replace('\\', "\\\\")
+        .replace('`', "\\`")
+        .replace("${", "\\${");
+    format!(
+        "(function(){{let css=`{escaped}`;\
+         const apply=()=>{{let s=document.getElementById('__claude_desktop_css');\
+         if(!s){{s=document.createElement('style');s.id='__claude_desktop_css';\
+         (document.head||document.documentElement).appendChild(s);}}\
+         s.textContent=css;}};\
+         window.__applyUserCss=(c)=>{{css=c;apply();}};\
+         if(document.documentElement)apply();\
+         else document.addEventListener('DOMContentLoaded',apply);}})();"
+    )
+}
+
 fn main() -> wry::Result<()> {
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();
 
     let window = WindowBuilder::new()
         .with_title("Claude")
+        .with_decorations(false)
         .with_inner_size(LogicalSize::new(1200.0, 800.0))
         .with_min_inner_size(LogicalSize::new(480.0, 400.0))
         .build(&event_loop)
@@ -126,8 +170,10 @@ fn main() -> wry::Result<()> {
         // A plain Safari UA also avoids Google's embedded-webview block.
         .with_user_agent(USER_AGENT)
         .with_initialization_script(INIT_SCRIPT)
+        .with_initialization_script(css_script(&read_css()))
         .with_autoplay(true)
         .with_clipboard(true)
+        .with_devtools(true)
         // Subframes (hCaptcha, Stripe, ...) also pass through this handler, so
         // never block here; off-site link clicks are intercepted in JS instead.
         .with_navigation_handler(|_url| true)
@@ -185,6 +231,25 @@ fn main() -> wry::Result<()> {
     #[cfg(not(target_os = "linux"))]
     let webview = builder.build(&window)?;
 
+    // Poll the CSS file and hot-reload on change.
+    {
+        let proxy = proxy.clone();
+        std::thread::spawn(move || {
+            let mtime = || std::fs::metadata(css_path()).and_then(|m| m.modified()).ok();
+            let mut last = mtime();
+            loop {
+                std::thread::sleep(std::time::Duration::from_millis(500));
+                let now = mtime();
+                if now != last {
+                    last = now;
+                    if proxy.send_event(UserEvent::ReloadCss).is_err() {
+                        break;
+                    }
+                }
+            }
+        });
+    }
+
     let mut zoom = 1.0_f64;
 
     event_loop.run(move |event, _, control_flow| {
@@ -229,6 +294,16 @@ fn main() -> wry::Result<()> {
                         Some(Fullscreen::Borderless(None))
                     };
                     window.set_fullscreen(next);
+                }
+                UserEvent::ReloadCss => {
+                    let css = read_css();
+                    let escaped = css
+                        .replace('\\', "\\\\")
+                        .replace('`', "\\`")
+                        .replace("${", "\\${");
+                    let _ = webview.evaluate_script(&format!(
+                        "window.__applyUserCss&&window.__applyUserCss(`{escaped}`)"
+                    ));
                 }
                 UserEvent::Quit => *control_flow = ControlFlow::Exit,
             },

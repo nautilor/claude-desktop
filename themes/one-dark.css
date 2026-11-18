@@ -1,0 +1,75 @@
+/* One Dark theme for Claude Desktop.
+   Install: cp themes/one-dark.css ~/.config/claude-desktop/custom.css
+   Overrides claude.ai's HSL colour variables; names may change upstream. */
+html, html[data-mode], html[data-theme], [data-mode], .dark, :root {
+  --bg-000: 221 15% 20% !important;
+  --bg-100: 220 13% 18% !important;
+  --bg-200: 216 13% 15% !important;
+  --bg-300: 210 13% 12% !important;
+  --bg-400: 214 14% 10% !important;
+  --bg-500: 214 14% 10% !important;
+
+  --text-000: 220 22% 92% !important;
+  --text-100: 220 22% 92% !important;
+  --text-200: 219 14% 71% !important;
+  --text-300: 219 13% 66% !important;
+  --text-400: 220 6% 53% !important;
+  --text-500: 219 10% 40% !important;
+
+  --border-100: 219 10% 40% !important;
+  --border-200: 219 10% 40% !important;
+  --border-300: 219 10% 40% !important;
+  --border-400: 219 10% 40% !important;
+
+  --accent-brand: 207 82% 66% !important;
+  --accent-main-000: 207 82% 66% !important;
+  --accent-main-100: 207 82% 66% !important;
+  --accent-main-200: 207 82% 66% !important;
+  --accent-secondary-000: 286 60% 67% !important;
+  --accent-secondary-100: 286 60% 67% !important;
+  --accent-secondary-200: 286 60% 67% !important;
+  --accent-pro-000: 286 60% 67% !important;
+  --accent-pro-100: 286 60% 67% !important;
+  --accent-pro-200: 286 60% 67% !important;
+  --danger-000: 355 65% 65% !important;
+  --danger-100: 355 65% 65% !important;
+  --danger-200: 355 65% 65% !important;
+  --oncolor-100: 216 13% 15% !important;
+  --oncolor-200: 216 13% 15% !important;
+  --oncolor-300: 216 13% 15% !important;
+
+  --always-black: 0 0% 0%;
+  color-scheme: dark;
+}
+
+/* Newer claude.ai design system (--cds-*): hex/rgb values, set on several roots. */
+html, .cds-root, .cds-root[data-mode], [data-cds-fizzy-lake], [data-cds], [data-cds-portal], [data-surface], [data-code-theme-ground], #static-composer, #static-composer-box {
+  --cds-page-bg: #282c34 !important;
+  --cds-surface-0: #21252b !important;
+  --cds-surface-1: #282c34 !important;
+  --cds-surface-2: #2c313c !important;
+  --cds-surface-3: #2c313c !important;
+  --cds-surface-popover: #2c313c !important;
+  --code-theme-raised-bg: #2c313c !important;
+  --cds-fizzy-lake-color-sidebar: #21252b !important;
+  --df-web-sidebar-bg: #21252b !important;
+  --df-sidebar-bg: #21252b !important;
+  --cds-fizzy-lake-color-secondary: #9da5b4 !important;
+  --cds-fizzy-lake-color-plain-secondary: #9da5b4 !important;
+  --cds-text-primary: #e6e9ef !important;
+  --cds-text-secondary: #9da5b4 !important;
+  --cds-text-muted: #5c6370 !important;
+  --cds-border: #5c637040 !important;
+  --cds-border-strong: #5c637080 !important;
+  --cds-clay: #61afef !important;
+  --cds-role-accent-400: #61afef !important;
+  --cds-role-accent-450: #61afef !important;
+  --cds-role-accent-600: #61afef !important;
+  --cds-gray-800: #2c313c !important;
+  --cds-gray-850: #282c34 !important;
+  --cds-gray-900: #21252b !important;
+  --cds-gray-50: #e6e9ef !important;
+  --cds-gray-200: #9da5b4 !important;
+  --cds-gray-400: #5c6370 !important;
+}
+html, body { background-color: #282c34 !important; }

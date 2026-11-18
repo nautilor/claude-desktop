@@ -1,0 +1,75 @@
+/* Tokyo Night theme for Claude Desktop.
+   Install: cp themes/tokyo-night.css ~/.config/claude-desktop/custom.css
+   Overrides claude.ai's HSL colour variables; names may change upstream. */
+html, html[data-mode], html[data-theme], [data-mode], .dark, :root {
+  --bg-000: 230 24% 19% !important;
+  --bg-100: 235 19% 13% !important;
+  --bg-200: 240 15% 10% !important;
+  --bg-300: 240 16% 9% !important;
+  --bg-400: 240 14% 7% !important;
+  --bg-500: 240 14% 7% !important;
+
+  --text-000: 229 73% 86% !important;
+  --text-100: 229 73% 86% !important;
+  --text-200: 229 35% 75% !important;
+  --text-300: 227 35% 71% !important;
+  --text-400: 233 14% 54% !important;
+  --text-500: 229 23% 44% !important;
+
+  --border-100: 229 23% 44% !important;
+  --border-200: 229 23% 44% !important;
+  --border-300: 229 23% 44% !important;
+  --border-400: 229 23% 44% !important;
+
+  --accent-brand: 221 89% 72% !important;
+  --accent-main-000: 221 89% 72% !important;
+  --accent-main-100: 221 89% 72% !important;
+  --accent-main-200: 221 89% 72% !important;
+  --accent-secondary-000: 261 85% 79% !important;
+  --accent-secondary-100: 261 85% 79% !important;
+  --accent-secondary-200: 261 85% 79% !important;
+  --accent-pro-000: 261 85% 79% !important;
+  --accent-pro-100: 261 85% 79% !important;
+  --accent-pro-200: 261 85% 79% !important;
+  --danger-000: 349 89% 72% !important;
+  --danger-100: 349 89% 72% !important;
+  --danger-200: 349 89% 72% !important;
+  --oncolor-100: 240 15% 10% !important;
+  --oncolor-200: 240 15% 10% !important;
+  --oncolor-300: 240 15% 10% !important;
+
+  --always-black: 0 0% 0%;
+  color-scheme: dark;
+}
+
+/* Newer claude.ai design system (--cds-*): hex/rgb values, set on several roots. */
+html, .cds-root, .cds-root[data-mode], [data-cds-fizzy-lake], [data-cds], [data-cds-portal], [data-surface], [data-code-theme-ground], #static-composer, #static-composer-box {
+  --cds-page-bg: #1a1b26 !important;
+  --cds-surface-0: #16161e !important;
+  --cds-surface-1: #1a1b26 !important;
+  --cds-surface-2: #24283b !important;
+  --cds-surface-3: #24283b !important;
+  --cds-surface-popover: #24283b !important;
+  --code-theme-raised-bg: #24283b !important;
+  --cds-fizzy-lake-color-sidebar: #16161e !important;
+  --df-web-sidebar-bg: #16161e !important;
+  --df-sidebar-bg: #16161e !important;
+  --cds-fizzy-lake-color-secondary: #9aa5ce !important;
+  --cds-fizzy-lake-color-plain-secondary: #9aa5ce !important;
+  --cds-text-primary: #c0caf5 !important;
+  --cds-text-secondary: #9aa5ce !important;
+  --cds-text-muted: #565f89 !important;
+  --cds-border: #565f8940 !important;
+  --cds-border-strong: #565f8980 !important;
+  --cds-clay: #7aa2f7 !important;
+  --cds-role-accent-400: #7aa2f7 !important;
+  --cds-role-accent-450: #7aa2f7 !important;
+  --cds-role-accent-600: #7aa2f7 !important;
+  --cds-gray-800: #24283b !important;
+  --cds-gray-850: #1a1b26 !important;
+  --cds-gray-900: #16161e !important;
+  --cds-gray-50: #c0caf5 !important;
+  --cds-gray-200: #9aa5ce !important;
+  --cds-gray-400: #565f89 !important;
+}
+html, body { background-color: #1a1b26 !important; }

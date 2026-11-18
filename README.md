@@ -14,3 +14,12 @@ your browser, downloads go to `~/Downloads`.
 
 ## Shortcuts
 Ctrl+R / F5 reload · Alt+←/→ back/forward · Alt+Home home · Ctrl +/-/0 zoom · F11 fullscreen · Ctrl+Q quit
+
+## Themes
+Ready-made colour schemes live in `themes/` (one-dark, tokyo-night, catppuccin-mocha,
+catppuccin-latte, gruvbox-dark, nord, dracula, rose-pine). Apply one:
+
+    mkdir -p ~/.config/claude-desktop
+    cp themes/tokyo-night.css ~/.config/claude-desktop/custom.css
+
+Changes apply live. Edit `custom.css` freely; use right-click > Inspect to find more variables.

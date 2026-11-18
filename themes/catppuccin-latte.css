@@ -1,0 +1,75 @@
+/* Catppuccin Latte (light) theme for Claude Desktop.
+   Install: cp themes/catppuccin-latte.css ~/.config/claude-desktop/custom.css
+   Overrides claude.ai's HSL colour variables; names may change upstream. */
+html, html[data-mode], html[data-theme], [data-mode], .dark, :root {
+  --bg-000: 220 23% 95% !important;
+  --bg-100: 220 22% 92% !important;
+  --bg-200: 220 21% 89% !important;
+  --bg-300: 223 16% 83% !important;
+  --bg-400: 225 14% 77% !important;
+  --bg-500: 225 14% 77% !important;
+
+  --text-000: 234 16% 35% !important;
+  --text-100: 234 16% 35% !important;
+  --text-200: 233 13% 41% !important;
+  --text-300: 233 10% 47% !important;
+  --text-400: 232 10% 53% !important;
+  --text-500: 228 11% 65% !important;
+
+  --border-100: 228 11% 65% !important;
+  --border-200: 228 11% 65% !important;
+  --border-300: 228 11% 65% !important;
+  --border-400: 228 11% 65% !important;
+
+  --accent-brand: 266 85% 58% !important;
+  --accent-main-000: 266 85% 58% !important;
+  --accent-main-100: 266 85% 58% !important;
+  --accent-main-200: 266 85% 58% !important;
+  --accent-secondary-000: 220 91% 54% !important;
+  --accent-secondary-100: 220 91% 54% !important;
+  --accent-secondary-200: 220 91% 54% !important;
+  --accent-pro-000: 220 91% 54% !important;
+  --accent-pro-100: 220 91% 54% !important;
+  --accent-pro-200: 220 91% 54% !important;
+  --danger-000: 347 87% 44% !important;
+  --danger-100: 347 87% 44% !important;
+  --danger-200: 347 87% 44% !important;
+  --oncolor-100: 220 23% 95% !important;
+  --oncolor-200: 220 23% 95% !important;
+  --oncolor-300: 220 23% 95% !important;
+
+  --always-black: 0 0% 0%;
+  color-scheme: light;
+}
+
+/* Newer claude.ai design system (--cds-*): hex/rgb values, set on several roots. */
+html, .cds-root, .cds-root[data-mode], [data-cds-fizzy-lake], [data-cds], [data-cds-portal], [data-surface], [data-code-theme-ground], #static-composer, #static-composer-box {
+  --cds-page-bg: #e6e9ef !important;
+  --cds-surface-0: #dce0e8 !important;
+  --cds-surface-1: #e6e9ef !important;
+  --cds-surface-2: #eff1f5 !important;
+  --cds-surface-3: #eff1f5 !important;
+  --cds-surface-popover: #eff1f5 !important;
+  --code-theme-raised-bg: #eff1f5 !important;
+  --cds-fizzy-lake-color-sidebar: #dce0e8 !important;
+  --df-web-sidebar-bg: #dce0e8 !important;
+  --df-sidebar-bg: #dce0e8 !important;
+  --cds-fizzy-lake-color-secondary: #6c6f85 !important;
+  --cds-fizzy-lake-color-plain-secondary: #6c6f85 !important;
+  --cds-text-primary: #4c4f69 !important;
+  --cds-text-secondary: #6c6f85 !important;
+  --cds-text-muted: #9ca0b0 !important;
+  --cds-border: #9ca0b040 !important;
+  --cds-border-strong: #9ca0b080 !important;
+  --cds-clay: #8839ef !important;
+  --cds-role-accent-400: #8839ef !important;
+  --cds-role-accent-450: #8839ef !important;
+  --cds-role-accent-600: #8839ef !important;
+  --cds-gray-800: #eff1f5 !important;
+  --cds-gray-850: #e6e9ef !important;
+  --cds-gray-900: #dce0e8 !important;
+  --cds-gray-50: #4c4f69 !important;
+  --cds-gray-200: #6c6f85 !important;
+  --cds-gray-400: #9ca0b0 !important;
+}
+html, body { background-color: #e6e9ef !important; }
