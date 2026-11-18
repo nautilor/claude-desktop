@@ -150,7 +150,38 @@ fn css_script(css: &str) -> String {
     )
 }
 
+/// claude.ai embeds sandboxed frames on other origins (claudeusercontent.com,
+/// preview.claude.ai) that get 403s when WebKit's tracking prevention
+/// strips third-party cookies, so turn that off for this app.
+#[cfg(target_os = "linux")]
+fn relax_privacy(wv: &wry::WebView) {
+    use webkit2gtk::{
+        CookieAcceptPolicy, CookieManagerExt, SettingsExt, WebContextExt, WebViewExt,
+        WebsiteDataManagerExt,
+    };
+    use wry::WebViewExtUnix;
+    let view = wv.webview();
+    if let Some(settings) = view.settings() {
+        settings.set_enable_smooth_scrolling(true);
+    }
+    if let Some(ctx) = view.context() {
+        if let Some(mgr) = ctx.website_data_manager() {
+            mgr.set_itp_enabled(false);
+            if let Some(cookies) = mgr.cookie_manager() {
+                cookies.set_accept_policy(CookieAcceptPolicy::Always);
+            }
+        }
+    }
+}
+
 fn main() -> wry::Result<()> {
+    // WebKitGTK's DMABUF renderer misbehaves on some Wayland/GPU setups
+    // (broken scrolling, blank frames). Respect an explicit user setting.
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
+        std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+    }
+
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();
 
@@ -226,7 +257,9 @@ fn main() -> wry::Result<()> {
         use tao::platform::unix::WindowExtUnix;
         use wry::WebViewBuilderExtUnix;
         let vbox = window.default_vbox().expect("no default vbox");
-        builder.build_gtk(vbox)?
+        let wv = builder.build_gtk(vbox)?;
+        relax_privacy(&wv);
+        wv
     };
     #[cfg(not(target_os = "linux"))]
     let webview = builder.build(&window)?;
