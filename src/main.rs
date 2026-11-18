@@ -174,7 +174,50 @@ fn relax_privacy(wv: &wry::WebView) {
     }
 }
 
+/// A binary built in the dev shell and run outside it can't find the GLib TLS
+/// backend (glib-networking) or GStreamer plugins. Bake in the build-time
+/// paths and fall back to common distro locations.
+#[cfg(target_os = "linux")]
+fn setup_runtime_env() {
+    // Prepend our directory to a colon-separated list. NixOS already sets
+    // GIO_EXTRA_MODULES (gvfs, dconf), so "only if unset" would skip glib-networking.
+    fn add_path(var: &str, baked: Option<&str>, fallbacks: &[&str]) {
+        let found = baked
+            .into_iter()
+            .chain(fallbacks.iter().copied())
+            .find(|p| std::path::Path::new(p).exists());
+        let Some(dir) = found else { return };
+        let merged = match std::env::var(var) {
+            Ok(cur) if cur.split(':').any(|c| c == dir) => return,
+            Ok(cur) if !cur.is_empty() => format!("{dir}:{cur}"),
+            _ => dir.to_string(),
+        };
+        std::env::set_var(var, merged);
+    }
+    add_path(
+        "GIO_EXTRA_MODULES",
+        option_env!("GIO_MODULE_DIR"),
+        &[
+            "/usr/lib/x86_64-linux-gnu/gio/modules",
+            "/usr/lib/aarch64-linux-gnu/gio/modules",
+            "/usr/lib64/gio/modules",
+            "/usr/lib/gio/modules",
+        ],
+    );
+    add_path(
+        "GST_PLUGIN_SYSTEM_PATH_1_0",
+        option_env!("GST_PLUGIN_SYSTEM_PATH_1_0"),
+        &[
+            "/usr/lib/x86_64-linux-gnu/gstreamer-1.0",
+            "/usr/lib64/gstreamer-1.0",
+            "/usr/lib/gstreamer-1.0",
+        ],
+    );
+}
+
 fn main() -> wry::Result<()> {
+    #[cfg(target_os = "linux")]
+    setup_runtime_env();
     // WebKitGTK's DMABUF renderer misbehaves on some Wayland/GPU setups
     // (broken scrolling, blank frames). Respect an explicit user setting.
     #[cfg(target_os = "linux")]
