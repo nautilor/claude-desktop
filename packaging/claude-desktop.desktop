@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Claude
+Comment=Unofficial Claude desktop app
+Exec=claude-desktop
+Icon=claude-desktop
+Terminal=false
+Categories=Network;Utility;
+StartupWMClass=claude-desktop

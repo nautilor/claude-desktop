@@ -1,0 +1,238 @@
+//! Unofficial desktop client for Claude: a native window around https://claude.ai
+//! with persistent sessions, external-link handling, downloads and shortcuts.
+
+use std::path::PathBuf;
+
+use tao::{
+    dpi::LogicalSize,
+    event::{Event, WindowEvent},
+    event_loop::{ControlFlow, EventLoopBuilder},
+    window::WindowBuilder,
+};
+use wry::{NewWindowResponse, WebContext, WebViewBuilder};
+
+const HOME_URL: &str = "https://claude.ai/new";
+
+/// Hosts that stay inside the app (app itself + common login providers).
+const ALLOWED_HOSTS: &[&str] = &[
+    "claude.ai",
+    "anthropic.com",
+    "claude.com",
+    "accounts.google.com",
+    "appleid.apple.com",
+    "login.microsoftonline.com",
+    "stripe.com",
+    "hcaptcha.com",
+    "challenges.cloudflare.com",
+];
+
+const USER_AGENT: &str = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15";
+
+#[derive(Debug)]
+enum UserEvent {
+    Reload,
+    Back,
+    Forward,
+    Home,
+    ZoomIn,
+    ZoomOut,
+    ZoomReset,
+    Fullscreen,
+    Quit,
+}
+
+/// Injected into every page: maps keyboard shortcuts to IPC messages.
+const INIT_SCRIPT: &str = r#"
+const ALLOWED = ["claude.ai","anthropic.com","claude.com","accounts.google.com","appleid.apple.com","login.microsoftonline.com","stripe.com","hcaptcha.com","challenges.cloudflare.com"];
+document.addEventListener('click', (e) => {
+  const a = e.target.closest && e.target.closest('a[href]');
+  if (!a || e.defaultPrevented) return;
+  let u; try { u = new URL(a.href, location.href); } catch (_) { return; }
+  if (!/^(https?:|mailto:)$/.test(u.protocol)) return;
+  const h = u.hostname;
+  if (ALLOWED.some(d => h === d || h.endsWith('.' + d))) return;
+  e.preventDefault();
+  window.ipc.postMessage('open:' + u.href);
+}, true);
+window.addEventListener('keydown', (e) => {
+  const ctrl = e.ctrlKey || e.metaKey;
+  let cmd = null;
+  if (ctrl && !e.shiftKey && e.key.toLowerCase() === 'r') cmd = 'reload';
+  else if (e.key === 'F5') cmd = 'reload';
+  else if (e.altKey && e.key === 'ArrowLeft') cmd = 'back';
+  else if (e.altKey && e.key === 'ArrowRight') cmd = 'forward';
+  else if (e.altKey && e.key === 'Home') cmd = 'home';
+  else if (ctrl && (e.key === '+' || e.key === '=')) cmd = 'zoom_in';
+  else if (ctrl && (e.key === '-' || e.key === '_')) cmd = 'zoom_out';
+  else if (ctrl && e.key === '0') cmd = 'zoom_reset';
+  else if (e.key === 'F11') cmd = 'fullscreen';
+  else if (ctrl && e.key.toLowerCase() === 'q') cmd = 'quit';
+  if (cmd) { e.preventDefault(); window.ipc.postMessage(cmd); }
+}, true);
+"#;
+
+fn host_allowed(url: &str) -> bool {
+    let Some(rest) = url.split("://").nth(1) else {
+        // about:blank, data:, blob: etc.
+        return true;
+    };
+    let host = rest
+        .split(['/', '?', '#'])
+        .next()
+        .unwrap_or("")
+        .rsplit('@')
+        .next()
+        .unwrap_or("")
+        .split(':')
+        .next()
+        .unwrap_or("");
+    ALLOWED_HOSTS
+        .iter()
+        .any(|h| host == *h || host.ends_with(&format!(".{h}")))
+}
+
+fn open_external(url: &str) {
+    if url.starts_with("http://") || url.starts_with("https://") || url.starts_with("mailto:") {
+        if let Err(e) = open::that(url) {
+            eprintln!("failed to open {url}: {e}");
+        }
+    }
+}
+
+fn data_dir() -> PathBuf {
+    let dir = dirs::data_dir()
+        .unwrap_or_else(|| PathBuf::from("."))
+        .join("claude-desktop");
+    let _ = std::fs::create_dir_all(&dir);
+    dir
+}
+
+fn main() -> wry::Result<()> {
+    let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
+    let proxy = event_loop.create_proxy();
+
+    let window = WindowBuilder::new()
+        .with_title("Claude")
+        .with_inner_size(LogicalSize::new(1200.0, 800.0))
+        .with_min_inner_size(LogicalSize::new(480.0, 400.0))
+        .build(&event_loop)
+        .expect("failed to create window");
+
+    let mut context = WebContext::new(Some(data_dir()));
+
+    let builder = WebViewBuilder::new_with_web_context(&mut context)
+        .with_url(HOME_URL)
+        // Must match the real engine (WebKit): a Chrome UA fails bot checks.
+        // A plain Safari UA also avoids Google's embedded-webview block.
+        .with_user_agent(USER_AGENT)
+        .with_initialization_script(INIT_SCRIPT)
+        .with_autoplay(true)
+        .with_clipboard(true)
+        // Subframes (hCaptcha, Stripe, ...) also pass through this handler, so
+        // never block here; off-site link clicks are intercepted in JS instead.
+        .with_navigation_handler(|_url| true)
+        // OAuth popups (Google sign-in) need a real popup that keeps its
+        // `window.opener` link, so allowed hosts open as related in-app windows.
+        .with_new_window_req_handler(|url: String, _features| {
+            if host_allowed(&url) {
+                NewWindowResponse::Allow
+            } else {
+                open_external(&url);
+                NewWindowResponse::Deny
+            }
+        })
+        .with_download_started_handler(|url, path| {
+            let name = path
+                .file_name()
+                .map(|n| n.to_owned())
+                .or_else(|| url.rsplit('/').next().map(Into::into))
+                .unwrap_or_else(|| "download".into());
+            let dir = dirs::download_dir().unwrap_or_else(|| PathBuf::from("."));
+            *path = dir.join(name);
+            true
+        })
+        .with_ipc_handler({
+            let proxy = proxy.clone();
+            move |req| {
+                let body = req.body().as_str();
+                if let Some(url) = body.strip_prefix("open:") {
+                    open_external(url);
+                    return;
+                }
+                let ev = match body {
+                    "reload" => UserEvent::Reload,
+                    "back" => UserEvent::Back,
+                    "forward" => UserEvent::Forward,
+                    "home" => UserEvent::Home,
+                    "zoom_in" => UserEvent::ZoomIn,
+                    "zoom_out" => UserEvent::ZoomOut,
+                    "zoom_reset" => UserEvent::ZoomReset,
+                    "fullscreen" => UserEvent::Fullscreen,
+                    "quit" => UserEvent::Quit,
+                    _ => return,
+                };
+                let _ = proxy.send_event(ev);
+            }
+        });
+
+    #[cfg(target_os = "linux")]
+    let webview = {
+        use tao::platform::unix::WindowExtUnix;
+        use wry::WebViewBuilderExtUnix;
+        let vbox = window.default_vbox().expect("no default vbox");
+        builder.build_gtk(vbox)?
+    };
+    #[cfg(not(target_os = "linux"))]
+    let webview = builder.build(&window)?;
+
+    let mut zoom = 1.0_f64;
+
+    event_loop.run(move |event, _, control_flow| {
+        *control_flow = ControlFlow::Wait;
+
+        // Keep GTK alive on Linux; tao pumps it for us.
+        match event {
+            Event::WindowEvent {
+                event: WindowEvent::CloseRequested,
+                ..
+            } => *control_flow = ControlFlow::Exit,
+            Event::UserEvent(ev) => match ev {
+                UserEvent::Reload => {
+                    let _ = webview.evaluate_script("location.reload()");
+                }
+                UserEvent::Back => {
+                    let _ = webview.evaluate_script("history.back()");
+                }
+                UserEvent::Forward => {
+                    let _ = webview.evaluate_script("history.forward()");
+                }
+                UserEvent::Home => {
+                    let _ = webview.load_url(HOME_URL);
+                }
+                UserEvent::ZoomIn => {
+                    zoom = (zoom + 0.1).min(3.0);
+                    let _ = webview.zoom(zoom);
+                }
+                UserEvent::ZoomOut => {
+                    zoom = (zoom - 0.1).max(0.5);
+                    let _ = webview.zoom(zoom);
+                }
+                UserEvent::ZoomReset => {
+                    zoom = 1.0;
+                    let _ = webview.zoom(zoom);
+                }
+                UserEvent::Fullscreen => {
+                    use tao::window::Fullscreen;
+                    let next = if window.fullscreen().is_some() {
+                        None
+                    } else {
+                        Some(Fullscreen::Borderless(None))
+                    };
+                    window.set_fullscreen(next);
+                }
+                UserEvent::Quit => *control_flow = ControlFlow::Exit,
+            },
+            _ => {}
+        }
+    });
+}

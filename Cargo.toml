@@ -1,0 +1,17 @@
+[package]
+name = "claude-desktop"
+version = "0.1.0"
+edition = "2021"
+description = "Unofficial native desktop wrapper for Claude (claude.ai) built with Rust, tao and wry"
+license = "MIT"
+
+[dependencies]
+tao = "0.34"
+wry = "0.53"
+dirs = "5"
+open = "5"
+
+
+[profile.release]
+lto = true
+strip = true
